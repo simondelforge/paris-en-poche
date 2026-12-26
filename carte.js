@@ -99,7 +99,7 @@ const Carte = (() => {
     pose('fleches', { type: 'FeatureCollection', features: F });
   }
   function rues(v) { sympaVu = v; quand(() => { for (const l of ['sympa0', 'sympa1', 'sympaF', 'sympaG']) map.setLayoutProperty(l, 'visibility', v ? 'visible' : 'none'); }); }
-  function lieux(L) { pose('lieux', { type: 'FeatureCollection', features: L.map(p => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lo, p.la] }, properties: { id: p.id, n: p.n, c: CAT[p.c], i: `v|${p.c === 'perso' ? '@' : p.p || '-'}|${CAT[p.c]}${p.e ? '|or' : ''}`, m: p.c === 'perso' ? 1 : 0, e: p.e || p.c === 'perso' ? 1 : 0, o: p.o } })) }); }
+  function lieux(L) { pose('lieux', { type: 'FeatureCollection', features: L.map(p => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lo, p.la] }, properties: { id: p.id, n: p.n, c: CAT[p.c], i: `v|${p.c === 'perso' ? '@' : p.p || '-'}|${CAT[p.c]}${p.e ? '|or' : ''}`, m: p.c === 'perso' || p.gros && !p.e ? 1 : 0, e: p.e || p.gros || p.c === 'perso' ? 1 : 0, o: p.o } })) }); }
   function gares(st) { pose('gares', { type: 'FeatureCollection', features: st.map((s, k) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [s[1], s[2]] }, properties: { k, n: s[0], l: s[4].filter(x => !/^T/.test(x)).join(' · ') } })).filter(f => st[f.properties.k][3] === 'M') }); }
   function trace(T, couleur, coulMetro) {
     const F = [], add = (g, m, c, l) => g.length > 1 && F.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: g }, properties: l ? { m, c, l } : { m, c } });
