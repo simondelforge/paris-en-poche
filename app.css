@@ -139,3 +139,5 @@ claude-share{position:absolute;right:16px;top:calc(16px + var(--h));--claude-col
 .bas .var{margin:0 0 8px 12px;box-shadow:var(--ombre)}.tete .var{background:var(--bg2);margin:8px 0 0}.tete .var .on{background:var(--bg)}
 .avecVar .outils{bottom:246px}
 @media(max-height:620px){.avecVar .outils{bottom:228px}.outils{gap:8px}.outils button{width:42px;height:42px}}
+
+.bas{transition:transform .22s ease-out,visibility .22s}.masque .bas{transform:translateY(105%);visibility:hidden}

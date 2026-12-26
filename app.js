@@ -70,15 +70,15 @@ function choisit(o) { // chaque version garde ses propres changements
 const va = p => p.c === 'resto' ? 1 : p.c === 'cafe' ? 1 : 0;
 const filtre = k => [...L, ...S.perso].filter(p => p.id !== 'hotel' && (k === 'tout' || k === 'jour' || (k === 'must' ? p.e : k === 'aime' ? S.aime[p.id] : p.c === k || p.t.includes(k))));
 function dJours() { for (const q of ['#jours1', '#jours2']) { $(q).innerHTML = JOURS.map((j, i) => `<button class="j${i} ${i === jour ? 'on' : ''}" data-j="${i}" aria-pressed="${i === jour}">${q === '#jours1' ? j.n.slice(0, 3) : j.n}</button>`).join(''); $(q).onclick = e => { const b = e.target.closest('button'); if (b) { jour = +b.dataset.j; if (puce !== 'jour' && vue === 'carte') puce = 'jour'; tout(); cadreJour(); $('#programme').scrollTop = 0; } }; } }
-let aCadrer = false;
+let aCadrer = false; const bas = n => $('#carte').classList.contains('masque') ? 50 : n;
 function cadreJour() { // cadre le cœur de la journée, sans les étapes isolées
   if (vue !== 'carte') { aCadrer = true; return; }
-  const A = S.j[jour].s.filter(s => s.id !== 'hotel').map(s => pt(P[s.id])); if (A.length) Carte.cadre(coeurDe(A, 1500), VARS[jour] ? 225 : 175);
+  const A = S.j[jour].s.filter(s => s.id !== 'hotel').map(s => pt(P[s.id])); if (A.length) Carte.cadre(coeurDe(A, 1500), bas(VARS[jour] ? 225 : 175));
 }
 function coeurDe(A, max) { const med = k => A.map(a => a[k]).sort((a, b) => a - b)[A.length >> 1], m = [med(0), med(1)], B = A.filter(a => Trajets.dist(a, m) < max); return B.length > 2 ? B : A; }
 function dCarte() {
   dVar();
-  puces($('#puces'), puce, k => { puce = k; dCarte(); if (k === 'jour') cadreJour(); else { const F = filtre(k); if (F.length) Carte.cadre(coeurDe(F.map(pt), 2600)); } });
+  puces($('#puces'), puce, k => { puce = k; dCarte(); if (k === 'jour') cadreJour(); else { const F = filtre(k); if (F.length) Carte.cadre(coeurDe(F.map(pt), 2600), bas(175)); } });
   const { R } = calcule(jour), dans = new Set(R.map(r => r.l.id)), parcours = puce === 'jour';
   const F = parcours ? L.filter(p => !dans.has(p.id) && p.id !== 'hotel') : filtre(puce);
   Carte.lieux(F.map(p => ({ ...p, o: (S.aime[p.id] ? 0 : p.e ? 1 : 3) + va(p) })));
@@ -241,6 +241,11 @@ function rue(k) { // une belle rue, touchée sur la carte
 }
 function montreRues(v) { const b = $('#bRues'); b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); Carte.rues(v); }
 $('#bRues').onclick = () => { const v = !$('#bRues').classList.contains('on'); montreRues(v); try { localStorage.setItem('paris-rues', v ? '1' : '0'); } catch {} dit(v ? 'Les plus belles rues, en mauve. Touche une ligne.' : 'Lignes mauves cachées'); };
+function masque(v) { // l'œil : cache les photos, les jours et les versions, garde les boutons de droite
+  $('#carte').classList.toggle('masque', v); const b = $('#bOeil'); b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); b.setAttribute('aria-label', v ? "Afficher le bas de l'écran" : "Cacher le bas de l'écran"); b.innerHTML = ic(v ? 'oeilno' : 'oeil'); $('#carte .bas').inert = v;
+}
+$('#bOeil').onclick = () => { const v = !$('#carte').classList.contains('masque'); masque(v); try { localStorage.setItem('paris-bas', v ? '0' : '1'); } catch {} };
+try { if (localStorage.getItem('paris-bas') === '0') masque(true); } catch {}
 $('#bMetro').onclick = e => { const b = e.currentTarget, v = !b.classList.contains('on'); b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); Carte.metro(v); };
 // ---- recherche
 const plat = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -271,5 +276,5 @@ async function charge(u, total, vuPar) { const r = await fetch(u); if (!r.ok) th
     $('#attente').style.opacity = 0; setTimeout(() => $('#attente').remove(), 420);
   } catch (e) { console.error(e); $('#attTxt').textContent = 'La carte ne s\'est pas chargée. Vérifie la connexion, puis rouvre la page.'; }
 })();
-if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top && !window.claude) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top && !window.claude) { if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true }); navigator.serviceWorker.register('sw.js').catch(() => {}); }
 }
