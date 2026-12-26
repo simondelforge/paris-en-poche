@@ -204,20 +204,56 @@ function regle(i) {
 }
 // ---- où suis-je
 let suivi = null;
-function localise(apres) {
+function localise(apres, muet) {
   if (!navigator.geolocation) return bloque();
-  dit('Recherche de ta position…'); let vu = false; if (suivi !== null) navigator.geolocation.clearWatch(suivi);
-  suivi = navigator.geolocation.watchPosition(g => { const p = [g.coords.longitude, g.coords.latitude], loin = Trajets.dist(p, [2.345, 48.86]) > 14000; pose(p, !vu && !loin); if (!vu) { vu = true; $('#bLoc').classList.add('on'); if (loin) dit('Tu n\'es pas encore à Paris : ta position s\'affichera sur place'); else apres?.(); } }, e => { if (!vu) bloque(e.code); }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 12000 });
+  if (!muet) dit('Recherche de ta position…'); let vu = !!muet; if (suivi !== null) navigator.geolocation.clearWatch(suivi);
+  suivi = navigator.geolocation.watchPosition(g => { const p = [g.coords.longitude, g.coords.latitude], loin = Trajets.dist(p, [2.345, 48.86]) > 14000; marche(g.coords, p); pose(p, !vu && !loin); if (!vu) { vu = true; $('#bLoc').classList.add('on'); if (loin) dit('Tu n\'es pas encore à Paris : ta position s\'affichera sur place'); else apres?.(); } }, e => { if (!vu) bloque(e.code); }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 12000 });
 }
 function pose(p, centre) { const avant = ici; ici = p; Carte.ici(p); if (centre) { ouvre('carte'); Carte.va(p); } if (!avant || Trajets.dist(avant, p) > 60) dGrilles(); }
 function bloque(code) {
   $('#toast').classList.remove('on');
   const dansClaude = location.hostname.endsWith('claudeusercontent.com') || window.claude?.use;
-  fiche.id = null; boite(`<div class="in" style="padding-top:22px"><h2>Où es-tu ?</h2><p class="q">${dansClaude ? 'Dans Claude, la page n\'a pas accès au GPS. Deux façons de te placer :' : code === 3 ? 'Pas de signal GPS pour l\'instant. Deux façons de te placer :' : 'La localisation est refusée pour cette page. Tu peux l\'autoriser dans Réglages, Safari, Position. Sinon :'}</p><ul class="voir"><li>Appuie longuement sur la carte à l'endroit où tu es.</li><li>Ou choisis la station de métro la plus proche :</li></ul><input class="champ" id="gq" placeholder="Nom de la station" autocomplete="off"><div id="gr" class="rang"></div><p class="q">Le bouton « Google Maps » de chaque trajet, lui, part toujours de ta vraie position.</p></div>`, true);
+  fiche.id = null; boite(`<div class="in" style="padding-top:22px"><h2>Où es-tu ?</h2><p class="q">${dansClaude ? 'Dans Claude, la page n\'a accès ni au GPS ni à la boussole. Les deux marchent dans <a href="https://simondelforge.github.io/paris-en-poche/" target="_blank" rel="noopener">la version web</a>. Sinon, deux façons de te placer :' : code === 3 ? 'Pas de signal GPS pour l\'instant. Deux façons de te placer :' : 'La localisation est refusée pour cette page. Tu peux l\'autoriser dans Réglages, Safari, Position. Sinon :'}</p><ul class="voir"><li>Appuie longuement sur la carte à l'endroit où tu es.</li><li>Ou choisis la station de métro la plus proche :</li></ul><input class="champ" id="gq" placeholder="Nom de la station" autocomplete="off"><div id="gr" class="rang"></div><p class="q">Le bouton « Google Maps » de chaque trajet, lui, part toujours de ta vraie position.</p></div>`, true);
   const st = Trajets.metro.st.filter(s => s[3] === 'M'), rend = () => { const q = plat($('#gq').value); $('#gr').innerHTML = (q ? st.filter(s => plat(s[0]).includes(q)).slice(0, 6) : ['Madeleine', 'Concorde', 'Saint-Paul (Le Marais)', 'Abbesses', 'Grands Boulevards'].map(n => st.find(s => s[0] === n)).filter(Boolean)).map(s => `<button class="bt" data-x="${s[1]}" data-y="${s[2]}">${esc(s[0])}</button>`).join(''); };
   rend(); $('#gq').oninput = rend; $('#gr').onclick = e => { const b = e.target.closest('button'); if (b) { ferme(); pose([+b.dataset.x, +b.dataset.y], true); } };
 }
-$('#bLoc').onclick = () => localise();
+// ---- la carte tourne avec moi. Premier appui : ma position. Deuxième : la carte s'oriente. Troisième : nord en haut.
+let tCap = 0, dernier = null;
+const aLEcoute = new Set();
+function boussole(e) {
+  let h; if (typeof e.webkitCompassHeading === 'number') { if (e.webkitCompassAccuracy < 0) return; h = e.webkitCompassHeading; } else if (e.absolute && e.alpha !== null) h = 360 - e.alpha; else return;
+  tCap = Date.now(); Carte.direction(h + (screen.orientation?.angle ?? window.orientation ?? 0));
+}
+function marche(c, p) { // sans boussole : la direction vient des pas
+  if (Date.now() - tCap < 4000) { dernier = p; return; }
+  if (c.heading !== null && !isNaN(c.heading) && c.speed > .5) { dernier = p; return Carte.direction(c.heading); }
+  if (!dernier) return dernier = p; const d = Trajets.dist(dernier, p); if (d < Math.max(10, Math.min(25, c.accuracy || 0))) return;
+  Carte.direction(Math.atan2((p[0] - dernier[0]) * Math.cos(p[1] * Math.PI / 180), p[1] - dernier[1]) * 180 / Math.PI); dernier = p;
+}
+async function oriente() {
+  const D = window.DeviceOrientationEvent; let ok = !!D; try { if (D?.requestPermission) ok = await D.requestPermission() === 'granted'; } catch { ok = false; }
+  if (ok) { const n = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'; if (!aLEcoute.has(n)) { aLEcoute.add(n); window.addEventListener(n, boussole); } }
+  Carte.suis(true); dit('La carte tourne avec toi. Touche encore pour arrêter.');
+  setTimeout(() => { if (Carte.suit() && !tCap) dit('Boussole indisponible : la carte s\'oriente quand tu marches'); }, 2700);
+}
+$('#bLoc').onclick = () => {
+  if (Carte.suit()) { Carte.nord(); return dit('Nord en haut. La carte ne tourne plus avec toi.'); }
+  if ($('#bLoc').classList.contains('on') && ici && Trajets.dist(ici, [2.345, 48.86]) < 14000 && Carte.auCentre(ici)) return oriente();
+  localise(() => dit('Te voilà', oriente, 'Orienter la carte'));
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden && suivi !== null) localise(null, true); });
+Carte.surTourne(() => {
+  const s = Carte.suit(), a = Carte.angle(), droit = Math.abs(a) < .5, b = $('#bNord'), v = droit && !s && !Carte.libre(), l = $('#bLoc');
+  b.hidden = droit && !s && Carte.libre(); if (b.dataset.v !== String(v)) { b.dataset.v = v; b.innerHTML = ic(v ? 'verrou' : 'nord'); b.setAttribute('aria-label', v ? 'Rotation bloquée. Toucher pour la réactiver' : 'Remettre le nord en haut'); }
+  b.firstElementChild.style.transform = v ? '' : `rotate(${-a}deg)`;
+  if (l.classList.contains('cap') !== s) { l.classList.toggle('cap', s); l.innerHTML = ic(s ? 'cap' : 'loc'); l.setAttribute('aria-label', s ? 'Arrêter d\'orienter la carte' : 'Me localiser'); }
+});
+function bloqueRotation(v) { Carte.rotation(!v); try { localStorage.setItem('paris-tourne', v ? '0' : '1'); } catch {} }
+$('#bNord').onclick = () => {
+  if ($('#bNord').dataset.v === 'true') { bloqueRotation(false); return dit('Tu peux de nouveau tourner la carte à deux doigts'); }
+  Carte.nord(); if (Carte.libre()) dit('Nord en haut', () => { bloqueRotation(true); }, 'Bloquer la rotation'); else dit('Nord en haut');
+};
+try { if (localStorage.getItem('paris-tourne') === '0') Carte.rotation(false); } catch {}
 function aller(p) {
   const url = m => `https://www.google.com/maps/dir/?api=1&destination=${p.la},${p.lo}&travelmode=${m}`, dep = ici && Trajets.dist(ici, pt(p)) < 25000 ? ici : null; fiche.id = null;
   const t = dep && Trajets.trajet(dep, pt(p));
@@ -257,7 +293,7 @@ $('#q').oninput = () => {
   r.innerHTML = trouve.map((x, i) => `<button data-i="${i}">${x.p ? img(x.p) : ''}<span>${esc(x.t)}<small>${esc(x.s)}</small></span></button>`).join('') || '<p class="vide">Rien trouvé. Essaie un autre mot.</p>'; r.hidden = false;
 };
 $('#res').onclick = e => { const b = e.target.closest('button'); if (b) { $('#res').hidden = true; $('#q').value = ''; $('#q').blur(); trouve[+b.dataset.i].f(); } };
-let tT = 0; function dit(m, annule) { const t = $('#toast'); t.textContent = m; if (annule) { const b = document.createElement('button'); b.textContent = 'Annuler'; b.style.cssText = 'margin-left:12px;font-weight:700;text-decoration:underline;min-height:32px'; b.onclick = () => { annule(); t.classList.remove('on'); t.style.pointerEvents = 'none'; }; t.append(b); } t.style.pointerEvents = annule ? 'auto' : 'none'; t.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => { t.classList.remove('on'); t.style.pointerEvents = 'none'; }, annule ? 5000 : 2600); }
+let tT = 0; function dit(m, annule, mot = 'Annuler') { const t = $('#toast'); t.textContent = m; if (annule) { const b = document.createElement('button'); b.textContent = mot; b.style.cssText = 'margin-left:12px;font-weight:700;text-decoration:underline;min-height:32px'; b.onclick = () => { t.classList.remove('on'); t.style.pointerEvents = 'none'; annule(); }; t.append(b); } t.style.pointerEvents = annule ? 'auto' : 'none'; t.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => { t.classList.remove('on'); t.style.pointerEvents = 'none'; }, annule ? 5000 : 2600); }
 
 function infos() {
   $('#infos').innerHTML = `<details><summary>Infos pratiques</summary><p><b>Voiture.</b> Vignette Crit'Air obligatoire (certificat-air.gouv.fr). Parking le plus proche : Saemes Madeleine-Tronchet. Le quartier de la Madeleine est hors de la zone à trafic limité.</p><p><b>Temps de marche.</b> Calculés au pas d'un enfant, environ 4 km/h. Les durées en métro sont des estimations.</p><p><b>Horaires.</b> Vérifie toujours une table ou un musée avant d'y aller : les fêtes changent les horaires.</p></details><details><summary>Photos et données</summary><p>Fond de carte et rues : © les contributeurs d'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL). Métro : Île-de-France Mobilités. Photos : Wikimedia Commons, recadrées.</p><ul>${PH.map(x => `<li><a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(x.f.replace(/ /g, '_'))}" target="_blank" rel="noopener">${esc(x.f.replace(/\.\w+$/, ''))}</a>, ${esc(x.by)}, ${esc(x.lic)}</li>`).join('')}</ul></details>`;

@@ -44,7 +44,10 @@ const Carte = (() => {
     const p = new pmtiles.PMTiles({ getBytes: async (o, l) => ({ data: buf.slice(o, o + l) }), getKey: () => 'paris' });
     const prot = new pmtiles.Protocol(); prot.add(p); maplibregl.addProtocol('pmtiles', prot.tile);
     map = new maplibregl.Map({ container: 'map', style: style(), center: [2.3405, 48.8655], zoom: 12.6, minZoom: 10.5, maxZoom: 19, maxBounds: [[2.17, 48.77], [2.53, 48.95]], attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, fadeDuration: 100 });
-    map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
+    map.keyboard.disableRotation(); if (!libre) map.touchZoomRotate.disableRotation();
+    for (const x of ['touchstart', 'touchend', 'touchcancel']) window.addEventListener(x, e => { doigts = e.touches.length; }, { passive: true, capture: true });
+    map.on('dragstart', e => { if (e.originalEvent && !(e.originalEvent.touches?.length > 1)) suis(false); }); // un doigt : je regarde ailleurs
+    map.on('rotatestart', e => { if (e.originalEvent) suis(false); }); map.on('rotate', () => surTourne());
     window._map = map;
     map.on('styleimagemissing', e => image(e.id, atlas, photos));
     map.on('click', e => {
@@ -100,6 +103,28 @@ const Carte = (() => {
     e.append(s, n); e.addEventListener('click', ev => { ev.stopPropagation(); clic(); });
     return new maplibregl.Marker({ element: e, anchor: 'bottom' }).setLngLat([l.lo, l.la]).addTo(map);
   }
+  // ---- rotation : deux doigts, ou la carte suit la direction du téléphone
+  let libre = true, suit = false, doigts = 0, cap = null, capV = null, zVise = null, ou = null, tPas = 0, surTourne = () => {};
+  const ecart = (a, b) => ((b - a) % 360 + 540) % 360 - 180;
+  function suis(v) {
+    if (v === suit) return; suit = v; zVise = v ? Math.max(map.getZoom(), 16.6) : null; tPas = 0; if (v) { map.stop(); requestAnimationFrame(pas); } surTourne();
+  }
+  function pas(t) {
+    if (!suit) return; requestAnimationFrame(pas);
+    if (doigts || !ou || map.isMoving() || !document.getElementById('carte').classList.contains('on')) { if (doigts) zVise = null; tPas = t; return; }
+    const dt = Math.min(100, t - (tPas || t)); tPas = t; const k = 1 - Math.exp(-dt / 160), b = map.getBearing(), db = cap === null ? 0 : ecart(b, cap), z = map.getZoom(), dz = zVise === null ? 0 : zVise - z;
+    const H = map.getContainer().clientHeight, dy = document.getElementById('carte').classList.contains('masque') ? 40 : -15, q = map.unproject([map.getContainer().clientWidth / 2, H / 2 + dy]), dx = ou[0] - q.lng, dl = ou[1] - q.lat;
+    if (Math.abs(dz) < .01) zVise = null;
+    if (Math.abs(db) < .3 && Math.abs(dz) < .01 && Math.hypot(dx * .66, dl) * 111320 < .4) return;
+    map.easeTo({ center: [q.lng + dx * k, q.lat + dl * k], bearing: b + db * k, zoom: z + dz * k, offset: [0, dy], duration: 0 });
+  }
+  function direction(h) { // degrés depuis le nord ; petite zone morte pour que la carte ne tremble pas
+    h = (h % 360 + 360) % 360; if (cap !== null && Math.abs(ecart(cap, h)) < 1.5) return; cap = h;
+    if (moi) { capV = capV === null ? h : capV + ecart(capV, h); moi.setRotation(capV); moi.getElement().classList.add('vise'); }
+  }
+  const nord = () => { suis(false); map.easeTo({ bearing: 0, duration: 350 }); };
+  function rotation(v) { libre = v; if (map) v ? map.touchZoomRotate.enableRotation() : map.touchZoomRotate.disableRotation(); surTourne(); }
+  const auCentre = p => { const q = map.project(p), c = map.getContainer(); return Math.hypot(q.x - c.clientWidth / 2, q.y - c.clientHeight / 2) < 70; };
   let vise = null, extra = null;
   function arrets(A, couleur, clic) {
     quand(() => { pins.forEach(p => p.m.remove()); pins = A.map(a => ({ id: a.l.id, m: repere(a.l, a.num, couleur, () => clic(a), a.vu) })); if (vise) actif(vise.l, vise.c, vise.f, false); });
@@ -111,11 +136,11 @@ const Carte = (() => {
       for (const p of pins) { const oui = !!l && p.id === l.id; p.m.getElement().classList.toggle('actif', oui); if (oui) trouve = p; }
       const cache = l && !trouve ? l.id : ''; for (const [k, op] of [['poi0', '!='], ['poi', '!='], ['must', '==']]) map.setFilter(k, ['all', [op, ['get', 'e'], 1], ['!=', ['get', 'id'], cache]]);
       if (l && !trouve) { extra = repere(l, '', couleur, clic); extra.getElement().classList.add('actif'); }
-      if (l && bouge) map.easeTo({ center: [l.lo, l.la], zoom: Math.max(map.getZoom(), 14), offset: [0, 10], duration: 450 });
+      if (l && bouge) suis(false), map.easeTo({ center: [l.lo, l.la], zoom: Math.max(map.getZoom(), 14), offset: [0, 10], duration: 450 });
     });
   }
-  function cadre(pts, bas = 175) { if (!pts.length) return; quand(() => { const b = new maplibregl.LngLatBounds(); pts.forEach(p => b.extend(p)); map.fitBounds(b, { padding: { top: 165, bottom: bas, left: 40, right: 64 }, maxZoom: 16, duration: 700 }); }); }
-  function va(p, z = 16) { quand(() => map.easeTo({ center: p, zoom: Math.max(map.getZoom(), z), offset: [0, -20], duration: 600 })); }
-  function ici(p) { quand(() => { if (!moi) { const e = document.createElement('div'); e.className = 'moi'; moi = new maplibregl.Marker({ element: e }).setLngLat(p).addTo(map); } else moi.setLngLat(p); }); }
-  return { ouvre, lieux, gares, trace, arrets, actif, cadre, va, ici, metro, sympa, rues, COUL, CAT, taille: () => quand(() => map.resize()), surTap: f => tap = f, surLong: f => long = f };
+  function cadre(pts, bas = 175) { if (!pts.length) return; quand(() => { suis(false); const b = new maplibregl.LngLatBounds(); pts.forEach(p => b.extend(p)); map.fitBounds(b, { padding: { top: 165, bottom: bas, left: 40, right: 64 }, maxZoom: 16, bearing: map.getBearing(), duration: 700 }); }); }
+  function va(p, z = 16) { quand(() => (suis(false), map.easeTo({ center: p, zoom: Math.max(map.getZoom(), z), offset: [0, -20], duration: 600 }))); }
+  function ici(p) { ou = p; quand(() => { if (!moi) { const e = document.createElement('div'); e.className = 'moi'; e.innerHTML = '<i></i>'; moi = new maplibregl.Marker({ element: e, rotationAlignment: 'map' }).setLngLat(p).addTo(map); } else moi.setLngLat(p); }); }
+  return { ouvre, lieux, gares, trace, arrets, actif, cadre, va, ici, metro, sympa, rues, suis, direction, nord, rotation, auCentre, suit: () => suit, libre: () => libre, angle: () => map ? map.getBearing() : 0, surTourne: f => surTourne = f, COUL, CAT, taille: () => quand(() => map.resize()), surTap: f => tap = f, surLong: f => long = f };
 })();

@@ -141,3 +141,9 @@ claude-share{position:absolute;right:16px;top:calc(16px + var(--h));--claude-col
 @media(max-height:620px){.avecVar .outils{bottom:228px}.outils{gap:8px}.outils button{width:42px;height:42px}}
 
 .bas{transition:transform .22s ease-out,visibility .22s}.masque .bas{transform:translateY(105%);visibility:hidden}
+
+/* rotation */
+#bNord{position:absolute;left:12px;bottom:196px;z-index:2;width:46px;height:46px;border-radius:50%;background:var(--bg);box-shadow:var(--ombre);display:grid;place-items:center;color:var(--ink2)}#bNord svg{width:28px;height:28px}#bNord[data-v=true] svg{width:22px;height:22px}
+.avecVar #bNord{bottom:246px}@media(max-height:620px){#bNord{bottom:178px;width:42px;height:42px}.avecVar #bNord{bottom:228px}}
+.outils .cap{background:#1a73e8;color:#fff}
+.moi i{display:none}.moi.vise i{display:block;position:absolute;left:50%;bottom:50%;width:58px;height:46px;margin-left:-29px;background:linear-gradient(to top,rgb(26 115 232/.6),rgb(26 115 232/0));clip-path:polygon(50% 100%,0 0,100% 0);z-index:-1}
