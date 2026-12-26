@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Paris en poche</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Paris">
+<meta name="theme-color" content="#12449b">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;800;900&display=swap">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <main id="carte" class="vue on" aria-label="Carte">
+    <div id="map"></div>
+    <div id="attente"><b>Paris en poche</b><span id="attTxt">Chargement de la carte…</span><i><u id="attBar"></u></i></div>
+    <div class="haut">
+      <label class="cherche"><svg><use href="#i-loupe"/></svg><input id="q" type="search" placeholder="Un lieu, une rue, un métro" autocomplete="off" enterkeyhint="search"></label>
+      <div id="res" hidden></div>
+      <div id="puces" class="puces"></div>
+    </div>
+    <div class="outils">
+      <button id="bMetro" class="on" aria-label="Afficher le métro" aria-pressed="true">M</button>
+      <button id="bRues" class="mauve on" aria-label="Afficher les belles rues" aria-pressed="true"><svg><use href="#i-rue"/></svg></button>
+      <button id="bLoc" aria-label="Me localiser"><svg><use href="#i-loc"/></svg></button>
+    </div>
+    <div class="bas">
+      <div id="var1" class="var" hidden></div>
+      <div class="ligneJ"><div id="jours1" class="jours"></div><a id="bGoogle" target="_blank" rel="noopener" href="#" hidden><svg aria-hidden="true"><use href="#i-gmaps"/></svg><b>Maps</b><span></span></a></div>
+      <div id="bande"></div>
+    </div>
+  </main>
+  <section id="programme" class="vue" aria-label="Programme"><header class="tete"><h1>Programme</h1><div id="jours2" class="jours"></div><div id="var2" class="var" hidden></div></header><div id="liste"></div></section>
+  <section id="explorer" class="vue" aria-label="Explorer"><header class="tete"><h1>Explorer</h1><div id="puces2" class="puces"></div></header><div id="grille" class="grille"></div></section>
+  <section id="aimes" class="vue" aria-label="J'aime"><header class="tete"><h1>J'aime</h1></header><div id="grille2" class="grille"></div><div id="infos"></div></section>
+  <nav id="onglets">
+    <button data-v="carte" class="on"><svg><use href="#i-carte"/></svg>Carte</button>
+    <button data-v="programme"><svg><use href="#i-liste"/></svg>Programme</button>
+    <button data-v="explorer"><svg><use href="#i-boussole"/></svg>Explorer</button>
+    <button data-v="aimes"><svg><use href="#i-coeur"/></svg>J'aime</button>
+  </nav>
+  <div id="voile" hidden></div>
+  <div id="fiche" role="dialog" aria-modal="true" hidden></div>
+  <div id="toast" role="status"></div>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-loupe" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+<symbol id="i-loc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+<symbol id="i-carte" viewBox="0 0 24 24"><path d="m3 6 6-2.5 6 2.5 6-2.5v14.5L15 20.500l-6-2.500-6 2.500zM9 3.500v14.500M15 6v14.500"/></symbol>
+<symbol id="i-liste" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><path d="M5 8v8M11 6h10M11 12h7M11 18h10"/></symbol>
+<symbol id="i-boussole" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.500 8.500-2 5-5 2 2-5z"/></symbol>
+<symbol id="i-coeur" viewBox="0 0 24 24"><path d="M12 20.500S3.500 15.500 3.500 9.300A4.600 4.600 0 0 1 12 6.900a4.600 4.600 0 0 1 8.500 2.400c0 6.200-8.500 11.200-8.500 11.200z"/></symbol>
+<symbol id="i-etoile" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="m12 2.500 2.900 6.300 6.900.800-5.100 4.700 1.400 6.800L12 17.700l-6.100 3.400 1.400-6.800L2.200 9.600l6.900-.800z"/></symbol>
+<symbol id="i-gmaps" viewBox="0 0 24 24"><path d="M12 21.500s7-6.700 7-12A7 7 0 0 0 5 9.500c0 5.300 7 12 7 12z"/><circle cx="12" cy="9.500" r="2.400" fill="currentColor"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-haut" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+<symbol id="i-bas" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+<symbol id="i-pied" viewBox="0 0 24 24"><circle cx="13" cy="4" r="1.800"/><path d="m9 21 3-7-2-3 1-4 4 1 1 3 3 1M12 14l3 3 1 4M10 8l-3 2-1 3"/></symbol>
+<symbol id="i-rue" viewBox="0 0 24 24"><path d="M6 21c0-5 12-5 12-10 0-3-3-4-6-4H8M11.500 3.500 8 7l3.500 3.500"/></symbol>
+<symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+<symbol id="i-aller" viewBox="0 0 24 24"><path d="M21 3 3 10.500l7.500 3L13.500 21z"/></symbol>
+<symbol id="i-tel" viewBox="0 0 24 24"><path d="M6 3h3l2 5-2.500 1.500a12 12 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/></symbol>
+</defs></svg>
+<script src="lib/maplibre-gl.js"></script>
+<script src="lib/pmtiles.js"></script>
+<script src="trajets.js"></script>
+<script src="carte.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
