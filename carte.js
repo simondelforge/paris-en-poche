@@ -13,7 +13,7 @@ const Carte = (() => {
       { id, type: 'line', source: S, 'source-layer': 'rues', filter: f, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': col, 'line-width': W(a, b, d) }, ...extra }];
     const T = ['get', 't'], r4 = rue('r4', ['>=', T, 4], .2, .8, 7, c.r, { minzoom: 14 }), r3 = rue('r3', ['==', T, 3], .4, 2.2, 18, c.r, { minzoom: 13 }), r2 = rue('r2', ['==', T, 2], .8, 4, 26, c.r, { minzoom: 11 }), r1 = rue('r1', ['<=', T, 1], 1.4, 5.5, 32, c.r1);
     return {
-      version: 8, sources: { paris: { type: 'vector', url: 'pmtiles://paris', attribution: '' }, lieux: { type: 'geojson', data: vide() }, trace: { type: 'geojson', data: vide() }, gares: { type: 'geojson', data: vide() }, sympa: { type: 'geojson', data: vide() }, fleches: { type: 'geojson', data: vide() }, arretsL: { type: 'geojson', data: vide() } },
+      version: 8, sources: { paris: { type: 'vector', url: 'pmtiles://paris', attribution: '' }, lieux: { type: 'geojson', data: vide() }, trace: { type: 'geojson', data: vide() }, gares: { type: 'geojson', data: vide() }, sympa: { type: 'geojson', data: vide() }, shop: { type: 'geojson', data: vide() }, fleches: { type: 'geojson', data: vide() }, arretsL: { type: 'geojson', data: vide() } },
       layers: [
         { id: 'fond', type: 'background', paint: { 'background-color': c.sol } },
         { id: 'vert', type: 'fill', source: S, 'source-layer': 'vert', paint: { 'fill-color': c.vert } },
@@ -27,6 +27,8 @@ const Carte = (() => {
         { id: 'trace0', type: 'line', source: 'trace', filter: ['==', ['get', 'm'], 'pied'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': W(5, 9, 14) } },
         { id: 'sympa0', type: 'line', source: 'sympa', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': W(4, 9.5, 16) } },
         { id: 'sympa1', type: 'line', source: 'sympa', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['case', ['==', ['get', 'k'], -1], '#5b0f7a', '#8e24aa'], 'line-width': W(2.6, 7, 12) } },
+        { id: 'shop0', type: 'line', source: 'shop', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': W(7, 13, 20) } },
+        { id: 'shop1', type: 'line', source: 'shop', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#c2410c', 'line-width': W(4.5, 9, 15) } },
         { id: 'trace1', type: 'line', source: 'trace', filter: ['==', ['get', 'm'], 'pied'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': W(3, 5.5, 9) } },
         { id: 'trace2', type: 'line', source: 'trace', filter: ['==', ['get', 'm'], 'metro'], layout: { 'line-join': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': W(3.5, 6, 9), 'line-dasharray': [1.4, .7] } },
         { id: 'sympaF', type: 'symbol', source: 'fleches', filter: ['==', ['get', 'r'], 0], minzoom: 13, layout: { 'icon-image': 'fleche', 'icon-rotate': ['get', 'a'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, .62, 15, .95, 18, 1.4], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } },
@@ -37,6 +39,7 @@ const Carte = (() => {
         { id: 'ligneD', type: 'line', source: 'arretsL', maxzoom: 10, filter: ['has', 'c'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': 5 } },
         { id: 'arretsL', type: 'circle', source: 'arretsL', filter: ['has', 'k'], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, ['case', ['==', ['get', 'f'], 1], 5, 2.2], 14, ['case', ['==', ['get', 'f'], 1], 9, 6.5], 17, 10], 'circle-color': ['case', ['==', ['get', 'f'], 1], '#131a21', '#fff'], 'circle-stroke-color': ['case', ['==', ['get', 'f'], 1], '#fff', '#131a21'], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 13, 2] } },
         { id: 'arretsT', type: 'symbol', source: 'arretsL', filter: ['has', 'k'], layout: { 'text-field': ['get', 'n'], 'text-font': police, 'text-size': ['interpolate', ['linear'], ['zoom'], 11, 11.5, 14, 14, 17, 16], 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': .95, 'text-justify': 'auto', 'text-max-width': 9, 'symbol-sort-key': ['-', 0, ['get', 'f']] }, paint: { 'text-color': '#131a21', 'text-halo-color': '#fff', 'text-halo-width': 2.2 } },
+        { id: 'shopT', type: 'symbol', source: 'shop', minzoom: 12.5, layout: { 'symbol-placement': 'line-center', 'text-field': ['get', 'n'], 'text-font': police, 'text-size': ['interpolate', ['linear'], ['zoom'], 12.5, 12, 16, 16], 'text-offset': [0, -1.1], 'text-max-angle': 60 }, paint: { 'text-color': '#8f2d05', 'text-halo-color': '#fff', 'text-halo-width': 2.4 } },
         { id: 'poi0', type: 'circle', source: 'lieux', filter: ['!=', ['get', 'e'], 1], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 2, 15, 5], 'circle-color': ['get', 'c'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.3 } },
         { id: 'poi', type: 'symbol', source: 'lieux', filter: ['!=', ['get', 'e'], 1], minzoom: 12.8, layout: { 'icon-image': ['get', 'i'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 12.8, .4, 14, .58, 17, .95], 'icon-padding': 4, 'symbol-sort-key': ['get', 'o'], 'text-field': ['step', ['zoom'], '', 15, ['get', 'n']], 'text-font': police, 'text-size': 12.5, 'text-anchor': 'top', 'text-offset': [0, 1.75], 'text-optional': true, 'text-max-width': 8 }, paint: { 'text-color': '#131a21', 'text-halo-color': c.halo, 'text-halo-width': 2 } },
         { id: 'must', type: 'symbol', source: 'lieux', filter: ['==', ['get', 'e'], 1], layout: { 'icon-image': ['get', 'i'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, .55, 13, .8, 15, 1.05, 17, 1.3], 'icon-allow-overlap': true, 'icon-ignore-placement': false, 'symbol-sort-key': ['get', 'o'], 'text-field': ['step', ['zoom'], '', 12.4, ['get', 'n']], 'text-font': police, 'text-size': ['interpolate', ['linear'], ['zoom'], 12.4, 12, 16, 15], 'text-anchor': 'top', 'text-offset': ['interpolate', ['linear'], ['zoom'], 12.4, ['literal', [0, 1.55]], 16, ['literal', [0, 2]]], 'text-optional': true, 'text-max-width': 8 }, paint: { 'text-color': ['case', ['==', ['get', 'm'], 1], '#131a21', '#7a4b00'], 'text-halo-color': '#fff', 'text-halo-width': 2.4 } }
@@ -57,12 +60,12 @@ const Carte = (() => {
     map.on('styleimagemissing', e => image(e.id, atlas, photos));
     map.on('click', e => {
       if (e.defaultPrevented) return;
-      const b = 12, f = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ['must', 'poi', 'poi0', 'gares', 'arretsL', 'arretsT', ...(sympaVu ? ['sympa1'] : [])] });
+      const b = 12, f = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ['must', 'poi', 'poi0', 'gares', 'arretsL', 'arretsT', 'shop1', ...(sympaVu ? ['sympa1'] : [])] });
       const sa = f.find(f => f.source === 'arretsL'); if (sa) return tap({ arret: sa.properties.k });
       let x = f.find(f => f.source === 'lieux') || f.find(f => f.source === 'gares');
       if (!x && metroVu) { // entre deux lignes qui se croisent, la plus proche du doigt
-        const voit = r => map.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], { layers: ['ligne1', 'metro1', 'trace2', ...(sympaVu ? ['sympa1'] : [])] }); let q = []; for (const r of [2, 5, 9, 13]) if ((q = voit(r)).length) break;
-        if (q.length && q[0].source !== 'sympa') { const l = q[0].properties.l, A = [...new Set(voit(13).map(f => f.properties.l).filter(Boolean))]; if (l) return tap({ ligne: l, autres: A.filter(a => a !== l), ou: [e.lngLat.lng, e.lngLat.lat] }); }
+        const voit = r => map.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], { layers: ['shop1', 'ligne1', 'metro1', 'trace2', ...(sympaVu ? ['sympa1'] : [])] }); let q = []; for (const r of [2, 5, 9, 13]) if ((q = voit(r)).length) break;
+        if (q.length && q[0].source !== 'sympa' && q[0].source !== 'shop') { const l = q[0].properties.l, A = [...new Set(voit(13).map(f => f.properties.l).filter(Boolean))]; if (l) return tap({ ligne: l, autres: A.filter(a => a !== l), ou: [e.lngLat.lng, e.lngLat.lat] }); }
       }
       x ||= f[0]; tap(x ? (x.source === 'lieux' ? { lieu: x.properties.id } : x.source === 'gares' ? { gare: x.properties.k } : { rue: x.properties.k }) : null);
     });
@@ -98,6 +101,8 @@ const Carte = (() => {
     }
     pose('fleches', { type: 'FeatureCollection', features: F });
   }
+  function shop(A) { pose('shop', { type: 'FeatureCollection', features: A.map(([k, r]) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: r.g }, properties: { k, n: r.n } })) }); const seul = A.length > 1; map?.getContainer().classList.toggle('seul', seul); // plusieurs rues : le parcours et les lieux s'effacent
+    quand(() => { for (const l of ['trace0', 'trace1', 'trace2', 'must', 'poi', 'poi0']) map.setLayoutProperty(l, 'visibility', seul ? 'none' : 'visible'); for (const l of ['sympa0', 'sympa1', 'sympaF', 'sympaG']) map.setLayoutProperty(l, 'visibility', !seul && sympaVu ? 'visible' : 'none'); }); }
   function rues(v) { sympaVu = v; quand(() => { for (const l of ['sympa0', 'sympa1', 'sympaF', 'sympaG']) map.setLayoutProperty(l, 'visibility', v ? 'visible' : 'none'); }); }
   function lieux(L) { pose('lieux', { type: 'FeatureCollection', features: L.map(p => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lo, p.la] }, properties: { id: p.id, n: p.n, c: CAT[p.c], i: `v|${p.c === 'perso' ? '@' : p.p || '-'}|${CAT[p.c]}${p.e ? '|or' : ''}`, m: p.c === 'perso' || p.gros && !p.e ? 1 : 0, e: p.e || p.gros || p.c === 'perso' ? 1 : 0, o: p.o } })) }); }
   function gares(st) { pose('gares', { type: 'FeatureCollection', features: st.map((s, k) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [s[1], s[2]] }, properties: { k, n: s[0], l: s[4].filter(x => !/^T/.test(x)).join(' · ') } })).filter(f => st[f.properties.k][3] === 'M') }); }
@@ -107,7 +112,7 @@ const Carte = (() => {
     pose('trace', { type: 'FeatureCollection', features: F });
   }
   // ---- une ligne mise en avant : elle passe en gras, le reste s'efface
-  let normal = null; const PALE = { metro1: ['line', .22], metro0: ['line', .2], trace0: ['line', .35], trace1: ['line', .35], trace2: ['line', .3], sympa0: ['line', .3], sympa1: ['line', .3], sympaF: ['icon', .3], sympaG: ['icon', .3], poi0: ['circle', ['interpolate', ['linear'], ['zoom'], 12.8, 0, 13.6, .4]], poi: ['icon', ['interpolate', ['linear'], ['zoom'], 12.8, 0, 13.6, .4]], must: ['icon', ['interpolate', ['linear'], ['zoom'], 12.8, 0, 13.6, .4]], gares: ['circle', .4], garesT: ['text', 0] };
+  let normal = null; const PALE = { metro1: ['line', .22], metro0: ['line', .2], trace0: ['line', .35], trace1: ['line', .35], trace2: ['line', .3], sympa0: ['line', .3], sympa1: ['line', .3], sympaF: ['icon', .3], sympaG: ['icon', .3], shop0: ['line', .3], shop1: ['line', .3], shopT: ['text', 0], poi0: ['circle', ['interpolate', ['linear'], ['zoom'], 12.8, 0, 13.6, .4]], poi: ['icon', ['interpolate', ['linear'], ['zoom'], 12.8, 0, 13.6, .4]], must: ['icon', ['interpolate', ['linear'], ['zoom'], 12.8, 0, 13.6, .4]], gares: ['circle', .4], garesT: ['text', 0] };
   const loin = () => map.getContainer().classList.toggle('loin', map.getZoom() < 13);
   function ligne(l, A, T = [], coul) { quand(() => {
     if (!normal) map.on('zoom', loin);
@@ -176,5 +181,5 @@ const Carte = (() => {
     if (!moi) { const e = document.createElement('div'); e.className = 'moi' + (cap === null ? '' : ' vise'); e.innerHTML = '<i></i><b></b>'; ouV = p; moi = new maplibregl.Marker({ element: e, subpixelPositioning: true }).setLngLat(p).addTo(map); rayon(); }
     else if (Math.hypot((p[0] - ouV[0]) * .66, p[1] - ouV[1]) * 111320 > 150) moi.setLngLat(ouV = p); else anime();
   }); }
-  return { ouvre, lieux, gares, trace, arrets, actif, cadre, va, ici, metro, ligne, montre, sympa, rues, suis, direction, nord, rotation, auCentre, suit: () => suit, libre: () => libre, angle: () => map ? map.getBearing() : 0, surTourne: f => surTourne = f, COUL, CAT, taille: () => quand(() => map.resize()), surTap: f => tap = f, surLong: f => long = f };
+  return { ouvre, lieux, gares, trace, arrets, actif, cadre, va, ici, metro, ligne, montre, sympa, shop, rues, suis, direction, nord, rotation, auCentre, suit: () => suit, libre: () => libre, angle: () => map ? map.getBearing() : 0, surTourne: f => surTourne = f, COUL, CAT, taille: () => quand(() => map.resize()), surTap: f => tap = f, surLong: f => long = f };
 })();

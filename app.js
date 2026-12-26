@@ -166,7 +166,7 @@ for (const q of ['#grille', '#grille2']) $(q).onclick = e => { const c = e.targe
 function aime(id) { S.aime[id] ? delete S.aime[id] : S.aime[id] = 1; change(); }
 function change() { sauve(); tout(); if (!$('#fiche').hidden && fiche.id) fiche(fiche.id, true); }
 function tout() { dJours(); dVar(); dCarte(); if (vue === 'programme') dListe(); dGrilles(); }
-function ouvre(v) { vue = v; document.querySelectorAll('.vue').forEach(x => x.classList.toggle('on', x.id === v)); document.querySelectorAll('#onglets button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); if (v === 'programme') dListe(); if (v === 'carte') { Carte.taille(); if (aCadrer) { aCadrer = false; cadreJour(); } } }
+function ouvre(v) { vue = v; document.querySelectorAll('.vue').forEach(x => x.classList.toggle('on', x.id === v)); document.querySelectorAll('#onglets button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); if (v === 'programme') dListe(); if (v === 'boutiques') dShop(); if (v === 'carte') { Carte.taille(); if (aCadrer) { aCadrer = false; cadreJour(); } } }
 $('#onglets').onclick = e => { const b = e.target.closest('button'); if (b) { ferme(); ouvre(b.dataset.v); } };
 
 // ---- fiche d'un lieu
@@ -313,11 +313,67 @@ function gare(s) { fiche.id = null; const pr = L.filter(p => p.id !== 'hotel').m
 function rue(k) { // une belle rue, touchée sur la carte
   const r = RS[k], g = r.g, m = g.slice(1).reduce((t, q, i) => t + Trajets.dist(g[i], q), 0), a = g[0], z = g[g.length - 1], c = q => `${q[1]},${q[0]}`; fiche.id = null;
   const pres = L.filter(p => p.id !== 'hotel').map(p => ({ p, d: Math.min(...g.map((q, i) => { if (!i) return Trajets.dist(q, pt(p)); const o = g[i - 1], n = 6; let b = Infinity; for (let t = 1; t <= n; t++) b = Math.min(b, Trajets.dist([o[0] + (q[0] - o[0]) * t / n, o[1] + (q[1] - o[1]) * t / n], pt(p))); return b; })) })).filter(x => x.d < 60).sort((x, y) => x.d - y.d).slice(0, 6);
-  boite(`${r.p ? `<div class="photo${r.p.length > 1 ? ' gal' : ''}"><div class="piste">${r.p.map((x, i) => img(x, r.n + (i ? ', photo ' + (i + 1) : '')).replace(' loading="lazy"', '')).join('')}</div>${r.p.length > 1 ? `<i class="points">${r.p.map((x, i) => `<u class="${i ? '' : 'on'}"></u>`).join('')}</i>` : ''}</div>` : ''}<div class="in"${r.p ? '' : ' style="padding-top:22px"'}><p class="belle">${ic('rue')}Belle rue</p><h2>${esc(r.n)}</h2><p class="q">${esc(r.w)}</p>${r.s ? `<p class="sens"><b>Le bon sens</b>${esc(r.s)}</p>` : ''}<div class="rang"><button class="bt fort" id="ra">${ic('pied')}Y aller</button><a class="bt" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&hl=fr&origin=${c(a)}&destination=${c(z)}&travelmode=walking">La rue dans Google Maps</a></div><p class="q" style="font-size:15px">${metres(m)}, ${Math.max(1, Math.round(m / 65))} min de balade.</p>${pres.length ? '<h3>Dans cette rue ou juste à côté</h3>' : ''}</div>${pres.length ? `<div class="grille" style="padding-top:0;padding-bottom:0">${pres.map(({ p }) => carteL(p)).join('')}</div>` : ''}`, !r.p);
+  boite(`${r.p ? `<div class="photo${r.p.length > 1 ? ' gal' : ''}"><div class="piste">${r.p.map((x, i) => img(x, r.n + (i ? ', photo ' + (i + 1) : '')).replace(' loading="lazy"', '')).join('')}</div>${r.p.length > 1 ? `<i class="points">${r.p.map((x, i) => `<u class="${i ? '' : 'on'}"></u>`).join('')}</i>` : ''}</div>` : ''}<div class="in"${r.p ? '' : ' style="padding-top:22px"'}><p class="belle">${ic(r.x || r.b ? 'sac' : 'rue')}${r.b ? 'Rue commerçante' : 'Belle rue'}</p><h2>${esc(r.n)}</h2><p class="q">${esc(r.w)}</p>${r.b ? `<p class="sens achat"><b>${esc(r.b.q)}${r.b.m ? ', métro ' + esc(r.b.m) : ''}</b>${esc(r.b.l)} ${r.b.d ? DIM[r.b.d][1] : ''}</p>` : ''}${r.s ? `<p class="sens"><b>Le bon sens</b>${esc(r.s)}</p>` : ''}<div class="rang"><button class="bt fort" id="ra">${ic('pied')}Y aller</button>${r.b ? `<button class="bt" id="rv">${ic('carte')}Voir sur la carte</button>` : ''}<a class="bt" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&hl=fr&origin=${c(a)}&destination=${c(z)}&travelmode=walking">La rue dans Google Maps</a></div><p class="q" style="font-size:15px">${metres(m)}, ${Math.max(1, Math.round(m / 65))} min de balade.</p>${pres.length ? '<h3>Dans cette rue ou juste à côté</h3>' : ''}</div>${pres.length ? `<div class="grille" style="padding-top:0;padding-bottom:0">${pres.map(({ p }) => carteL(p)).join('')}</div>` : ''}`, !r.p);
   const pi = $('#fiche .piste'); if (pi) pi.onscroll = () => { const f = pi.scrollLeft + pi.clientWidth > pi.scrollWidth - 8, i = f ? r.p.length - 1 : Math.round(pi.scrollLeft / (pi.children[0].offsetWidth || 1)); document.querySelectorAll('#fiche .points u').forEach((u, k) => u.classList.toggle('on', k === (pi.scrollLeft < 8 ? 0 : i))); };
-  $('#fiche').scrollTop = 0; $('#ra').onclick = () => aller({ n: r.n, la: a[1], lo: a[0] });
+  $('#fiche').scrollTop = 0; $('#ra').onclick = () => aller({ n: r.n, la: a[1], lo: a[0] }); if (r.b) $('#rv').onclick = () => shopCarte([k]);
   $('#fiche').onclick = e => { const x = e.target.closest('[data-aime]'), b = e.target.closest('[data-id]'); if (x) { aime(x.dataset.aime); rue(k); } else if (b) fiche(b.dataset.id); };
 }
+// ---- rues commerçantes : le quartier, puis nom de la rue | genre | dimanche | ce qu'on y trouve
+// genre : c petites boutiques, d déco et livres, g gourmand, p passages, m grandes enseignes. dimanche : d ouvert, m le matin
+const DIM = { d: ['Dimanche', 'Beaucoup de boutiques ouvrent le dimanche.'], m: ['Dim. matin', 'Le dimanche, viens plutôt le matin.'] };
+const SHOP = [
+  ['Marais', 'Le meilleur quartier pour les petites boutiques, vivant le dimanche.', `Rue des Francs-Bourgeois|c|d|Mode, bijoux et parfums, avec aussi des marques connues.
+Rue Vieille-du-Temple|c|d|Créateurs, galeries et cafés.
+Rue Charlot|cd|d|Jeunes créateurs et design, côté Haut-Marais.
+Rue de Poitou|c|d|Mini-boutiques de mode, très calme.
+Rue de Bretagne|g|d|Traiteurs, fromagers et marché des Enfants-Rouges.
+Rue des Rosiers|cg|d|Vintage, mode et falafels.
+Rue du Pont-Louis-Philippe|cd|d|Beaux papiers, bijoux et artisans.
+Rue Saint-Paul|d||Antiquaires et déco, autour du Village Saint-Paul.
+Rue Saint-Louis-en-l'Île|cg||Jouets, thés, fromages et glaces, sur l'île.`],
+  ['Montmartre', 'Créateurs, vintage et bonnes choses à manger.', `Rue des Abbesses|cg|d|Petite mode, bijoux et boulangeries.
+Rue des Martyrs|cg|d|Pâtissiers, épiceries fines et créateurs.
+Rue Lepic|g|m|Fromagers, bouchers et primeurs.`],
+  ['Saint-Germain', 'Chic, avec beaucoup de galeries et de déco.', `Rue de Buci|g|d|Fleuristes, chocolats et terrasses.
+Rue de Seine|cd||Galeries, affiches et jolies vitrines.
+Rue Jacob|d||Décorateurs, tissus et librairies.
+Rue Saint-André-des-Arts|c|d|Bijoux, cadeaux et petites boutiques.
+Rue du Bac|dg||Deyrolle, déco et pâtissiers.`],
+  ['Passages et centre', 'À l\'abri, parfait s\'il pleut.', `Passage Jouffroy|pd||Jouets, cannes et vieux livres.
+Passage Verdeau|pd||Gravures, livres et appareils photo.
+Passage des Panoramas|pg||Timbres, cartes anciennes et petites tables.
+Galerie Vivienne|pc||Mode, vins et vieille librairie.
+Passage du Grand-Cerf|pc||Bijoux, laine et artisans.
+Rue Montorgueil|g|m|Pâtissiers, fromagers et terrasses.`],
+  ['Rues-marchés', 'La vie de quartier : à faire le matin.', `Rue Mouffetard|g|m|Étals, fromages et crêpes.
+Rue Cler|g|m|Traiteurs, fleurs et primeurs.
+Rue Saint-Dominique|cg||Boulangeries et mode de quartier.
+Rue Poncelet|g|m|Le marché à côté de l'Arc de Triomphe.
+Rue de Lévis|g|m|Primeurs, fromagers et petite mode.
+Rue Daguerre|g|m|Poissonniers, fromagers et cafés.`],
+  ['Canal Saint-Martin', 'Plus jeune, plus décalé.', `Quai de Valmy|cd|d|Livres d'art, vintage et créateurs au bord de l'eau.`],
+  ['Luxe et grandes enseignes', 'Pour les vitrines et les lumières.', `Rue du Faubourg-Saint-Honoré|m||Les grandes maisons, à regarder au moins.
+Boulevard Haussmann|m|d|Galeries Lafayette et Printemps.
+Avenue des Champs-Élysées|m|d|Magasins géants et illuminations.
+Rue de Rivoli|m|d|Chaînes à l'est, arcades côté Tuileries.`]];
+const GENRES = [['tout', 'Toutes'], ['d7', 'Ouvert dimanche'], ['c', 'Petites boutiques'], ['g', 'Gourmand'], ['d', 'Déco et livres'], ['p', 'Passages'], ['m', 'Grandes enseignes']];
+let RAYONS = [], genre = 'tout';
+const milieu = r => r.g[r.g.length >> 1];
+function chargeShop() { const st = Trajets.metro.st.filter(s => s[3] === 'M'); RAYONS = SHOP.map(([q, t, l]) => ({ q, t, k: l.split('\n').map(x => { const [n, g, d, w] = x.split('|'), k = RS.findIndex(r => r.n === n), m = milieu(RS[k]); RS[k].b = { q, g, d, l: w, m: st.map(s => [Trajets.dist(m, [s[1], s[2]]), s[0]]).sort((a, b) => a[0] - b[0])[0][1] }; return k; }) })); if (vue === 'boutiques') dShop(); }
+const garde = k => genre === 'tout' || (genre === 'd7' ? !!RS[k].b.d : RS[k].b.g.includes(genre));
+const carteR = k => { const r = RS[k]; return `<div class="carteL"><button data-rue="${k}">${img(r.p[0], r.n)}${r.b.d ? `<i class="leg dim">${DIM[r.b.d][0]}</i>` : ''}<b>${esc(r.n)}</b><small>${ici ? metres(Trajets.dist(ici, milieu(r)) * 1.25) + ' · ' : ''}${esc(r.b.l)}</small></button></div>`; };
+function dShop() {
+  $('#puces3').innerHTML = GENRES.map(([k, n]) => `<button data-g="${k}" class="${k === genre ? 'on' : ''}" aria-pressed="${k === genre}">${n}</button>`).join('');
+  $('#rayons').innerHTML = RAYONS.map(x => ({ ...x, k: x.k.filter(garde) })).filter(x => x.k.length).map(x => `<h2>${esc(x.q)}</h2><p>${esc(x.t)}</p><div class="grille">${x.k.map(carteR).join('')}</div>`).join('') + '<p class="note">Chaque boutique a ses propres horaires. Le lundi matin, beaucoup de petites boutiques restent fermées.</p>';
+}
+$('#puces3').onclick = e => { const b = e.target.closest('button'); if (!b) return; genre = b.dataset.g; const x = $('#puces3').scrollLeft; dShop(); $('#puces3').scrollLeft = x; $('#boutiques').scrollTop = 0; };
+$('#rayons').onclick = e => { const b = e.target.closest('[data-rue]'); if (b) rue(+b.dataset.rue); };
+function shopCarte(A) { // les rues choisies, en orange sur la carte
+  if (!A.length) return; ferme(); fermeLigne(); aCadrer = false; ouvre('carte'); Carte.shop(A.map(k => [k, RS[k]])); $('#bShop').hidden = false; $('#bShop').childNodes[1].data = A.length > 1 ? A.length + ' rues commerçantes' : RS[A[0]].n; Carte.cadre(A.length > 1 ? coeurDe(A.map(k => milieu(RS[k])), 2600) : RS[A[0]].g, bas(VARS[jour] ? 225 : 175), 210);
+}
+$('#bShopC').onclick = () => shopCarte(RAYONS.flatMap(x => x.k).filter(garde));
+const fermeShop = () => { if ($('#bShop').hidden) return; Carte.shop([]); $('#bShop').hidden = true; };
+$('#bShop').onclick = fermeShop; for (const q of ['#puces', '#jours1', '#var1', '#bRues']) $(q).addEventListener('click', fermeShop, true);
 function montreRues(v) { const b = $('#bRues'); b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); Carte.rues(v); }
 $('#bRues').onclick = () => { const v = !$('#bRues').classList.contains('on'); montreRues(v); try { localStorage.setItem('paris-rues', v ? '1' : '0'); } catch {} dit(v ? 'Les plus belles rues, en mauve. Touche une ligne.' : 'Lignes mauves cachées'); };
 function masque(v) { // l'œil : cache les photos, les jours et les versions, garde les boutons de droite
@@ -398,7 +454,7 @@ async function charge(u, total, vuPar) { const r = await fetch(u); if (!r.ok) th
     const [lx, ph, me, rs, ru, ca, at] = await Promise.all([charge('data/lieux.json'), charge('data/photos.json'), charge('data/metro.json'), charge('data/rues_sympa.json'), charge('data/rues.json', 1042947, p => av('r', p)), charge('data/carte.json', 5120330, p => av('c', p)), fetch('img/_vignettes.jpg').then(r => r.blob()).then(b => createImageBitmap(b)).catch(() => null)]);
     L = lx; PH = ph; index(); Trajets.chargeRues(ru); Trajets.chargeMetro(me); infos(); tout();
     const bin = atob(ca.join('')), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-    relie(); RS = rs; Carte.sympa(rs); let mv = '1'; try { mv = localStorage.getItem('paris-rues') || '1'; } catch {} montreRues(mv === '1'); Carte.gares(me.st); cadreJour();
+    relie(); RS = rs; Carte.sympa(rs.filter(r => !r.x)); chargeShop(); let mv = '1'; try { mv = localStorage.getItem('paris-rues') || '1'; } catch {} montreRues(mv === '1'); Carte.gares(me.st); cadreJour();
     await Carte.ouvre(buf.buffer, at, ph.map(x => x.p));
     $('#attente').style.opacity = 0; setTimeout(() => $('#attente').remove(), 420);
   } catch (e) { console.error(e); $('#attTxt').textContent = 'La carte ne s\'est pas chargée. Vérifie la connexion, puis rouvre la page.'; }
