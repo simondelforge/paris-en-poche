@@ -19,7 +19,7 @@ const PROPOSE2 = () => ({
 const origine = k => S.opt[k] ? PROPOSE2()[k] : PROPOSE()[k];
 // Rues choisies exprès entre deux étapes (sinon : chemin le plus court).
 const VIA = { 'matieres>enfantsrouges': [[2.36345, 48.8620]], 'makers>rosiers': [[2.3612, 48.8610]], 'rosiers>creare': [[2.3587, 48.8566]], 'canard>vivienne': [[2.3410, 48.8696]], 'vivienne>palaisroyal': [[2.3384, 48.8663]], 'concorde>hotel': [[2.3229, 48.8676]], 'passemuraille>bateaulavoir': [[2.33745, 48.88655]], 'bateaulavoir>edmond': [[2.33754, 48.88527]], 'martyrs>jetaime': [[2.33985, 48.88400]] };
-const PUCES = [['jour', 'Mon parcours'], ['must', 'Incontournables'], ['tout', 'Tout'], ['perso', 'Mes lieux'], ['latin', 'Quartier latin'], ['noel', 'Noël'], ['resto', 'Restos'], ['cafe', 'Cafés'], ['boutique', 'Boutiques'], ['passage', 'Passages'], ['enfant', 'En famille'], ['vue', 'Belles vues'], ['monument', 'Monuments'], ['interieur', 'Au chaud'], ['gratuit', 'Gratuit'], ['spectaculaire', 'Décor spectaculaire'], ['parc', 'Parcs'], ['musee', 'Musées'], ['aime', "J'aime"]];
+const PUCES = [['jour', 'Mon parcours'], ['must', 'Incontournables'], ['tout', 'Tout'], ['perso', 'Mes lieux'], ['latin', 'Quartier latin'], ['noel', 'Noël'], ['resto', 'Restos'], ['boutique', 'Boutiques'], ['passage', 'Passages'], ['enfant', 'En famille'], ['vue', 'Belles vues'], ['monument', 'Monuments'], ['interieur', 'Au chaud'], ['spectaculaire', 'Décor spectaculaire'], ['parc', 'Parcs'], ['musee', 'Musées'], ['aime', "J'aime"]];
 const CATN = { noel: 'Noël', monument: 'Monument', place: 'À voir', passage: 'Passage couvert', vue: 'Belle vue', parc: 'Parc', musee: 'Musée', boutique: 'Boutique', spectacle: 'Spectacle', resto: 'Restaurant', cafe: 'Café', hotel: 'Départ', perso: 'Mon point' };
 const STARS = new Set('notredame sacrecoeur eiffel arc louvre garnier vosges lafayette noel champs tertre palaisroyal concorde vendome pontneuf vivienne saintechapelle alexandre moulinrouge invalides pantheon luxembourg martyrs mouffetard poncelet'.split(' '));
 // Nom sous lequel Google Maps retrouve chaque lieu. Sans numéro de rue et hors de cette liste : coordonnées.
@@ -322,6 +322,20 @@ function rue(k) { // une belle rue, touchée sur la carte
 // genre : c petites boutiques, d déco et livres, g gourmand, p passages, m grandes enseignes. dimanche : d ouvert, m le matin
 const DIM = { d: ['Dimanche', 'Beaucoup de boutiques ouvrent le dimanche.'], m: ['Dim. matin', 'Le dimanche, viens plutôt le matin.'] };
 const SHOP = [
+  ['Grandes rues animées', 'Du monde, des lumières et plein de magasins à la suite.', `Avenue des Champs-Élysées|m|d|Magasins géants et illuminations.
+Boulevard Haussmann|m|d|Galeries Lafayette, Printemps et vitrines de Noël.
+Rue du Faubourg-Saint-Honoré|m||Les grandes maisons, à regarder au moins.
+Rue Saint-Honoré|m|d|Mode, parfums et cafés, jusqu'au Palais-Royal.
+Rue de Rivoli|m|d|Grandes enseignes à l'est, arcades côté Tuileries.
+Avenue de l'Opéra|m||Boutiques et cadeaux, avec l'Opéra au bout.
+Rue de la Paix|m||Grands joailliers, jusqu'à la place Vendôme.
+Avenue Montaigne|m||Haute couture et arbres illuminés.
+Boulevard Saint-Germain|m|d|Cafés célèbres, mode et déco.
+Rue de Rennes|m|d|Mode et chaussures, rive gauche.
+Rue de Sèvres|mg||Le Bon Marché et la Grande Épicerie.
+Rue de Passy|m||Mode et enfants, côté 16e.
+Rue du Commerce|m||Beaucoup de boutiques, ambiance de quartier.
+Avenue des Ternes|m||Près de l'Arc de Triomphe et du marché Poncelet.`],
   ['Marais', 'Le meilleur quartier pour les petites boutiques, vivant le dimanche.', `Rue des Francs-Bourgeois|c|d|Mode, bijoux et parfums, avec aussi des marques connues.
 Rue Vieille-du-Temple|c|d|Créateurs, galeries et cafés.
 Rue Charlot|cd|d|Jeunes créateurs et design, côté Haut-Marais.
@@ -351,12 +365,8 @@ Rue Saint-Dominique|cg||Boulangeries et mode de quartier.
 Rue Poncelet|g|m|Le marché à côté de l'Arc de Triomphe.
 Rue de Lévis|g|m|Primeurs, fromagers et petite mode.
 Rue Daguerre|g|m|Poissonniers, fromagers et cafés.`],
-  ['Canal Saint-Martin', 'Plus jeune, plus décalé.', `Quai de Valmy|cd|d|Livres d'art, vintage et créateurs au bord de l'eau.`],
-  ['Luxe et grandes enseignes', 'Pour les vitrines et les lumières.', `Rue du Faubourg-Saint-Honoré|m||Les grandes maisons, à regarder au moins.
-Boulevard Haussmann|m|d|Galeries Lafayette et Printemps.
-Avenue des Champs-Élysées|m|d|Magasins géants et illuminations.
-Rue de Rivoli|m|d|Chaînes à l'est, arcades côté Tuileries.`]];
-const GENRES = [['tout', 'Toutes'], ['d7', 'Ouvert dimanche'], ['c', 'Petites boutiques'], ['g', 'Gourmand'], ['d', 'Déco et livres'], ['p', 'Passages'], ['m', 'Grandes enseignes']];
+  ['Canal Saint-Martin', 'Plus jeune, plus décalé.', `Quai de Valmy|cd|d|Livres d'art, vintage et créateurs au bord de l'eau.`]];
+const GENRES = [['tout', 'Toutes'], ['m', 'Rues animées'], ['d7', 'Ouvert dimanche'], ['c', 'Petites boutiques'], ['g', 'Gourmand'], ['d', 'Déco et livres'], ['p', 'Passages']];
 let RAYONS = [], genre = 'tout';
 const milieu = r => r.g[r.g.length >> 1];
 function chargeShop() { const st = Trajets.metro.st.filter(s => s[3] === 'M'); RAYONS = SHOP.map(([q, t, l]) => ({ q, t, k: l.split('\n').map(x => { const [n, g, d, w] = x.split('|'), k = RS.findIndex(r => r.n === n), m = milieu(RS[k]); RS[k].b = { q, g, d, l: w, m: st.map(s => [Trajets.dist(m, [s[1], s[2]]), s[0]]).sort((a, b) => a[0] - b[0])[0][1] }; return k; }) })); if (vue === 'boutiques') dShop(); }
