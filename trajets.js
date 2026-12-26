@@ -94,7 +94,7 @@ const Trajets = (() => {
 
   function chargeMetro(d) {
     M = d; MG = []; const par = {};
-    d.li.forEach(([l, de, vers, st]) => st.forEach((s, i) => { const k = MG.push({ s, l, de, vers, i, st, v: [] }) - 1; (par[s] ||= []).push(k); if (i) { MG[k].v.push([k - 1, 1.6]); MG[k - 1].v.push([k, 1.6]); } }));
+    d.li.forEach(([l, de, vers, st, unique]) => st.forEach((s, i) => { const k = MG.push({ s, l, de, vers, i, st, v: [] }) - 1; (par[s] ||= []).push(k); if (i) { if (!unique) MG[k].v.push([k - 1, 1.6]); MG[k - 1].v.push([k, 1.6]); } }));
     M.par = par;
     for (const ks of Object.values(par)) for (const a of ks) for (const b of ks) if (a !== b && MG[a].l !== MG[b].l) MG[a].v.push([b, 7]);
   }

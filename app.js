@@ -281,8 +281,34 @@ Carte.surLong(o => {
   $('#li').onclick = () => { ferme(); pose(p, true); };
   $('#lc').onclick = () => { const n = $('#ln').value.trim(); if (!n) return $('#ln').focus(); const id = 'p' + Date.now(); S.perso.push({ id, n, c: 'perso', la: p[1], lo: p[0], p: '', q: 'Un point ajouté par toi.', v: [], s: '', m: 15, t: [], a: '', tel: '', h: '', cap: '' }); index(); change(); fiche(id); };
 });
-Carte.surTap(x => { $('#q').blur(); $('#res').hidden = true; if (!x) return; if (x.lieu) return fiche(x.lieu); if (x.rue !== undefined) return rue(x.rue); const s = Trajets.metro.st[x.gare]; gare(s); });
-function gare(s) { fiche.id = null; const pr = L.filter(p => p.id !== 'hotel').map(p => ({ p, d: Trajets.dist([s[1], s[2]], pt(p)) * 1.25 })).sort((a, b) => a.d - b.d).slice(0, 6); boite(`<div class="in" style="padding-top:22px"><h2>${esc(s[0])}</h2><p class="q">${s[4].filter(x => /^\d/.test(x)).map(ligne).join(' ')} ${s[4].filter(x => /^[A-E]$/.test(x)).map(x => 'RER ' + x).join(', ')}</p><h3>À voir en sortant</h3></div><div class="grille" style="padding-top:0;padding-bottom:0">${pr.map(({ p }) => carteL(p)).join('')}</div>`, true); $('#fiche').onclick = e => { const c = e.target.closest('[data-aime]'), b = e.target.closest('[data-id]'); if (c) { aime(c.dataset.aime); gare(s); } else if (b) fiche(b.dataset.id); }; }
+// ---- une ligne de métro : en gras sur la carte, ses stations dessous, et la direction à suivre
+let laLigne = null; const traces = l => Trajets.metro.li.filter(r => r[0] === l).map(r => r[3].map(n => [Trajets.metro.st[n][1], Trajets.metro.st[n][2]]));
+function fermeLigne() { if (!laLigne) return; laLigne = null; $('#ligne').hidden = true; $('#ligne').innerHTML = ''; $('#carte').classList.remove('enLigne'); Carte.ligne(null); }
+const corresp = (s, l) => s[4].filter(x => x !== l && /^\d/.test(x)).map(ligne).join('') + s[4].filter(x => /^[A-E]$/.test(x)).map(x => `<i class="rer">${x}</i>`).join('');
+function ouvreLigne(l, { ou, k, autres = [] } = {}) {
+  const M = Trajets.metro, p = M.plan[l]; if (!p) return; const T = p.t.flatMap(t => t[1]), c = M.co['M' + l], de = (a, b) => a.slice().sort((x, y) => Trajets.dist(b, [M.st[x][1], M.st[x][2]]) - Trajets.dist(b, [M.st[y][1], M.st[y][2]]))[0];
+  if (k === undefined && ou) k = de(T, ou); const moi = ici && Trajets.dist(ici, [M.st[de(T, ici)][1], M.st[de(T, ici)][2]]) < 3000 ? de(T, ici) : null;
+  const prog = []; S.j.forEach((j, i) => calcule(i).R.forEach(r => r.leg?.rames?.forEach(x => x.l === l && prog.push({ ...x, i })))); const pr = prog.find(x => x.i === jour) || prog[0];
+  laLigne = l; ferme(); $('#res').hidden = true;
+  const rang = (n, sens) => { const s = M.st[n], b = [n === moi ? `<u>La plus proche de toi, ${metres(Trajets.dist(ici, [s[1], s[2]]) * 1.25)}</u>` : '', pr?.de === s[0] ? `<u>${JOURS[pr.i].n} : monte ici, direction ${esc(pr.dir)}</u>` : '', pr?.a === s[0] ? `<u>${JOURS[pr.i].n} : descends ici</u>` : ''].join(''); return `<button class="st ${n === k ? 'vise' : ''}" data-s="${n}"><i class="pt"></i><span><b>${esc(s[0])}</b>${b}</span>${sens ? `<em>${sens === 'h' ? '▲' : '▼'}</em>` : ''}<span class="co">${corresp(s, l)}</span></button>`; };
+  const z = $('#ligne'); z.style.setProperty('--c', c || '#666'); z.innerHTML = `<header>${ligne(l)}<h2>Ligne ${esc(l.replace('bis', ' bis'))}</h2>${autres.length ? `<span class="aussi">Aussi ici ${autres.map(a => `<button data-l="${a}" aria-label="Ligne ${a}">${ligne(a)}</button>`).join('')}</span>` : ''}<button class="tout" data-tout>Voir en entier</button><button class="ferme" aria-label="Fermer la ligne">${ic('x')}</button></header>
+  <div class="liste"><p class="dir haut"><i>▲</i><span>Vers le haut : direction <b>${esc(p.h)}</b></span></p>${p.t.map(([t, A, s]) => (t ? `<h3>${esc(t)}</h3>` : '') + A.map(n => rang(n, s)).join('')).join('')}<p class="dir basd"><i>▼</i><span>Vers le bas : direction <b>${esc(p.b)}</b></span></p></div>`;
+  z.hidden = false; $('#carte').classList.add('enLigne'); if (vue !== 'carte') ouvre('carte'); if (!$('#bMetro').classList.contains('on')) $('#bMetro').click();
+  Carte.ligne(l, T.map(n => { const s = M.st[n]; return { k: n, n: s[0], p: [s[1], s[2]], f: n === k }; }), traces(l), c);
+  const li = z.querySelector('.liste'), v = z.querySelector('.vise'); if (v) li.scrollTop = v.offsetTop - li.clientHeight / 2 + 20; const haut = () => $('#map').clientHeight - z.offsetHeight; if (ou) Carte.montre(ou, haut()); else if (k !== undefined) Carte.montre([M.st[k][1], M.st[k][2]], haut());
+  z.onclick = e => {
+    const a = e.target.closest('[data-l]'), s = e.target.closest('[data-s]'); if (e.target.closest('.ferme')) return fermeLigne();
+    if (a) return ouvreLigne(a.dataset.l, { ou, k: undefined, autres: [l, ...autres].filter(x => x !== a.dataset.l) });
+    if (e.target.closest('[data-tout]')) return Carte.cadre(T.map(n => [M.st[n][1], M.st[n][2]]), z.offsetHeight + 14, 78);
+    if (s) { viseArret(+s.dataset.s); Carte.va([M.st[+s.dataset.s][1], M.st[+s.dataset.s][2]], 15.4, -z.offsetHeight / 2 + 30); }
+  };
+}
+function viseArret(k) { // la station choisie, sur la carte et dans la liste
+  const z = $('#ligne'), M = Trajets.metro, T = M.plan[laLigne].t.flatMap(t => t[1]); z.querySelectorAll('.st').forEach(b => b.classList.toggle('vise', +b.dataset.s === k));
+  Carte.ligne(laLigne, T.map(n => ({ k: n, n: M.st[n][0], p: [M.st[n][1], M.st[n][2]], f: n === k })), traces(laLigne), M.co['M' + laLigne]); const li = z.querySelector('.liste'), v = z.querySelector('.vise'); if (v) li.scrollTo({ top: v.offsetTop - li.clientHeight / 2 + 20, behavior: 'smooth' });
+}
+Carte.surTap(x => { $('#q').blur(); $('#res').hidden = true; if (!x) return fermeLigne(); if (x.arret !== undefined) return viseArret(x.arret); if (x.ligne) return ouvreLigne(x.ligne, x); if (x.lieu) return fiche(x.lieu); if (x.rue !== undefined) return rue(x.rue); const s = Trajets.metro.st[x.gare]; gare(s); });
+function gare(s) { fiche.id = null; const pr = L.filter(p => p.id !== 'hotel').map(p => ({ p, d: Trajets.dist([s[1], s[2]], pt(p)) * 1.25 })).sort((a, b) => a.d - b.d).slice(0, 6); boite(`<div class="in" style="padding-top:22px"><h2>${esc(s[0])}</h2><p class="q">${s[4].filter(x => /^\d/.test(x)).map(ligne).join(' ')} ${s[4].filter(x => /^[A-E]$/.test(x)).map(x => 'RER ' + x).join(', ')}</p>${s[4].filter(x => Trajets.metro.plan[x]).map(x => `<button class="dirL" data-l="${x}">${ligne(x)}<span>Direction <b>${esc(Trajets.metro.plan[x].h)}</b><br>Direction <b>${esc(Trajets.metro.plan[x].b)}</b></span>${ic('aller')}</button>`).join('')}<h3 style="margin-top:16px">À voir en sortant</h3></div><div class="grille" style="padding-top:0;padding-bottom:0">${pr.map(({ p }) => carteL(p)).join('')}</div>`, true); $('#fiche').onclick = e => { const lg = e.target.closest('[data-l]'); if (lg) return ouvreLigne(lg.dataset.l, { k: Trajets.metro.st.indexOf(s) }); const c = e.target.closest('[data-aime]'), b = e.target.closest('[data-id]'); if (c) { aime(c.dataset.aime); gare(s); } else if (b) fiche(b.dataset.id); }; }
 function rue(k) { // une belle rue, touchée sur la carte
   const r = RS[k], g = r.g, m = g.slice(1).reduce((t, q, i) => t + Trajets.dist(g[i], q), 0), a = g[0], z = g[g.length - 1], c = q => `${q[1]},${q[0]}`; fiche.id = null;
   const pres = L.filter(p => p.id !== 'hotel').map(p => ({ p, d: Math.min(...g.map((q, i) => { if (!i) return Trajets.dist(q, pt(p)); const o = g[i - 1], n = 6; let b = Infinity; for (let t = 1; t <= n; t++) b = Math.min(b, Trajets.dist([o[0] + (q[0] - o[0]) * t / n, o[1] + (q[1] - o[1]) * t / n], pt(p))); return b; })) })).filter(x => x.d < 60).sort((x, y) => x.d - y.d).slice(0, 6);
@@ -297,7 +323,7 @@ function masque(v) { // l'œil : cache les photos, les jours et les versions, ga
 }
 $('#bOeil').onclick = () => { const v = !$('#carte').classList.contains('masque'); masque(v); try { localStorage.setItem('paris-bas', v ? '0' : '1'); } catch {} };
 try { if (localStorage.getItem('paris-bas') === '0') masque(true); } catch {}
-$('#bMetro').onclick = e => { const b = e.currentTarget, v = !b.classList.contains('on'); b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); Carte.metro(v); };
+$('#bMetro').onclick = e => { const b = e.currentTarget, v = !b.classList.contains('on'); b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); Carte.metro(v); if (!v) fermeLigne(); };
 // ---- recherche
 const plat = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 // Adresses exactes : Base Adresse Nationale. Commerces et lieux par leur nom : Photon. Il faut du réseau.
@@ -329,6 +355,7 @@ $('#q').oninput = () => {
   const q = plat($('#q').value); proches = []; surQ($('#q').value); if (q.length < 2) return $('#res').hidden = true; const ok = correspond(q);
   trouve = [...L, ...S.perso].filter(p => ok(p.n + ' ' + p.a + ' ' + CATN[p.c])).sort((a, b) => ok(b.n) - ok(a.n)).slice(0, 6).map(p => ({ t: p.n, s: p.q, p: p.p, f: () => { Carte.va(pt(p)); fiche(p.id); } }))
     .concat(Trajets.metro.st.filter(s => s[3] === 'M' && ok(s[0])).slice(0, 3).map(s => ({ t: s[0], s: 'Métro ' + s[4].filter(x => /^\d/.test(x)).join(', '), f: () => { Carte.va([s[1], s[2]]); gare(s); } })), enRue(ok).slice(0, 4).map(n => ({ t: n, s: 'Rue', f: () => { const g = Trajets.rue(n); g && Carte.va(g, 17); } })));
+  const ml = q.match(/^(?:ligne|metro|m) ?(\d+(?: ?bis)?)$/); if (ml && Trajets.metro.plan[ml[1].replace(' ', '')]) { const n = ml[1].replace(' ', ''), p = Trajets.metro.plan[n]; trouve.unshift({ t: 'Ligne ' + n, s: `${p.h} ↔ ${p.b}`, f: () => { ouvreLigne(n); $('#ligne [data-tout]').click(); } }); }
   dRes(!horsLigne());
 };
 // ---- mes lieux : une adresse exacte, un nom, un jour
