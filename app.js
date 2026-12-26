@@ -218,25 +218,39 @@ function bloque(code) {
   rend(); $('#gq').oninput = rend; $('#gr').onclick = e => { const b = e.target.closest('button'); if (b) { ferme(); pose([+b.dataset.x, +b.dataset.y], true); } };
 }
 // ---- la carte tourne avec moi. Premier appui : ma position. Deuxième : la carte s'oriente. Troisième : nord en haut.
-let tCap = 0, dernier = null;
-const aLEcoute = new Set();
-function boussole(e) {
-  let h; if (typeof e.webkitCompassHeading === 'number') { if (e.webkitCompassAccuracy < 0) return; h = e.webkitCompassHeading; } else if (e.absolute && e.alpha !== null) h = 360 - e.alpha; else return;
-  tCap = Date.now(); Carte.direction(h + (screen.orientation?.angle ?? window.orientation ?? 0));
+let tCap = 0, dernier = null, decal = null, tOr = 0, relAv = 0, capteur = false;
+function boussole(e) { // le gyroscope donne le mouvement, fluide et immédiat ; la boussole corrige doucement le nord
+  const t = performance.now(), dt = Math.max(.004, Math.min(.2, (t - tOr) / 1000)), R = Math.PI / 180, ec = (a, b) => ((b - a) % 360 + 540) % 360 - 180; tOr = t;
+  const ios = typeof e.webkitCompassHeading === 'number', bon = ios && !(e.webkitCompassAccuracy < 0), th = (screen.orientation?.angle ?? window.orientation ?? 0) * R;
+  if (e.alpha === null || e.alpha === undefined) { if (!bon) return; tCap = Date.now(); return Carte.direction(e.webkitCompassHeading + th / R, 160); }
+  const a = e.alpha * R, b = e.beta * R, g = e.gamma * R, A = Math.sin(a), a1 = Math.cos(a), B = Math.sin(b), b1 = Math.cos(b), G = Math.sin(g), g1 = Math.cos(g), c = Math.cos(th), s = Math.sin(th);
+  const w = Math.max(0, Math.min(1, (c * B - s * b1 * G - .7) / .3)); // téléphone levé devant soi : on prend la direction du dos de l'appareil
+  const E = -c * b1 * A + s * (a1 * g1 - A * B * G) - w * (a1 * G + A * B * g1), N = c * b1 * a1 + s * (A * g1 + a1 * B * G) - w * (A * G - a1 * B * g1), rel = Math.atan2(E, N) / R;
+  if (ios) {
+    const v = Math.abs(ec(relAv, rel)) / dt; relAv = rel;
+    if (bon && (decal === null || (b1 > .35 && v < 40))) { const n = e.webkitCompassHeading + e.alpha; if (decal === null) decal = n; else { const er = ec(decal, n); decal += er * (1 - Math.exp(-dt / (Math.abs(er) > 20 ? .3 : 1.5))); } }
+    if (decal === null) return;
+  } else if (e.absolute) decal = 0; else return;
+  tCap = Date.now(); Carte.direction(rel + decal);
+}
+async function ecoute() { // à appeler pendant un appui : l'iPhone demande l'accord
+  if (capteur) return true; const D = window.DeviceOrientationEvent; let ok = !!D; try { if (D?.requestPermission) ok = await D.requestPermission() === 'granted'; } catch { ok = false; }
+  if (ok && !capteur) { capteur = true; window.addEventListener('ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation', boussole); }
+  return ok;
 }
 function marche(c, p) { // sans boussole : la direction vient des pas
   if (Date.now() - tCap < 4000) { dernier = p; return; }
-  if (c.heading !== null && !isNaN(c.heading) && c.speed > .5) { dernier = p; return Carte.direction(c.heading); }
+  if (c.heading !== null && !isNaN(c.heading) && c.speed > .5) { dernier = p; return Carte.direction(c.heading, 400); }
   if (!dernier) return dernier = p; const d = Trajets.dist(dernier, p); if (d < Math.max(10, Math.min(25, c.accuracy || 0))) return;
-  Carte.direction(Math.atan2((p[0] - dernier[0]) * Math.cos(p[1] * Math.PI / 180), p[1] - dernier[1]) * 180 / Math.PI); dernier = p;
+  Carte.direction(Math.atan2((p[0] - dernier[0]) * Math.cos(p[1] * Math.PI / 180), p[1] - dernier[1]) * 180 / Math.PI, 400); dernier = p;
 }
 async function oriente() {
-  const D = window.DeviceOrientationEvent; let ok = !!D; try { if (D?.requestPermission) ok = await D.requestPermission() === 'granted'; } catch { ok = false; }
-  if (ok) { const n = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'; if (!aLEcoute.has(n)) { aLEcoute.add(n); window.addEventListener(n, boussole); } }
+  await ecoute();
   Carte.suis(true); dit('La carte tourne avec toi. Touche encore pour arrêter.');
   setTimeout(() => { if (Carte.suit() && !tCap) dit('Boussole indisponible : la carte s\'oriente quand tu marches'); }, 2700);
 }
 $('#bLoc').onclick = () => {
+  if (navigator.geolocation && !window.claude) ecoute();
   if (Carte.suit()) { Carte.nord(); return dit('Nord en haut. La carte ne tourne plus avec toi.'); }
   if ($('#bLoc').classList.contains('on') && ici && Trajets.dist(ici, [2.345, 48.86]) < 14000 && Carte.auCentre(ici)) return oriente();
   localise(() => dit('Te voilà', oriente, 'Orienter la carte'));
