@@ -21,7 +21,7 @@
     <div id="map"></div>
     <div id="attente"><b>Paris en poche</b><span id="attTxt">Chargement de la carte…</span><i><u id="attBar"></u></i></div>
     <div class="haut">
-      <label class="cherche"><svg><use href="#i-loupe"/></svg><input id="q" type="search" placeholder="Un lieu, une rue, un métro" autocomplete="off" enterkeyhint="search"></label>
+      <label class="cherche"><svg><use href="#i-loupe"/></svg><input id="q" type="search" placeholder="Un lieu, une adresse, un métro" autocomplete="off" enterkeyhint="search"><button id="bAdr" type="button" aria-label="Ajouter un lieu à moi"><svg><use href="#i-plus"/></svg></button></label>
       <div id="res" hidden></div>
       <div id="puces" class="puces"></div>
     </div>
@@ -39,7 +39,7 @@
     </div>
   </main>
   <section id="programme" class="vue" aria-label="Programme"><header class="tete"><h1>Programme</h1><div id="jours2" class="jours"></div><div id="var2" class="var" hidden></div></header><div id="liste"></div></section>
-  <section id="explorer" class="vue" aria-label="Explorer"><header class="tete"><h1>Explorer</h1><div id="puces2" class="puces"></div></header><div id="grille" class="grille"></div></section>
+  <section id="explorer" class="vue" aria-label="Explorer"><header class="tete"><div class="titre"><h1>Explorer</h1><button class="bt" id="bAdr2"><svg><use href="#i-plus"/></svg>Mon lieu</button></div><div id="puces2" class="puces"></div></header><div id="grille" class="grille"></div></section>
   <section id="aimes" class="vue" aria-label="J'aime"><header class="tete"><h1>J'aime</h1></header><div id="grille2" class="grille"></div><div id="infos"></div></section>
   <nav id="onglets">
     <button data-v="carte" class="on"><svg><use href="#i-carte"/></svg>Carte</button>

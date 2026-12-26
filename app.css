@@ -147,3 +147,11 @@ claude-share{position:absolute;right:16px;top:calc(16px + var(--h));--claude-col
 .avecVar #bNord{bottom:246px}@media(max-height:620px){#bNord{bottom:178px;width:42px;height:42px}.avecVar #bNord{bottom:228px}}
 .outils .cap{background:#1a73e8;color:#fff}
 .moi i{display:none;position:absolute;inset:-54px;will-change:transform;background:radial-gradient(closest-side,rgb(26 115 232/.75) 12%,rgb(26 115 232/.42) 55%,rgb(26 115 232/0));clip-path:polygon(50% 50%,16% 0,84% 0)}.moi.vise i{display:block}
+/* mes lieux */
+#bAdr{width:36px;height:36px;margin-right:-8px;border-radius:50%;background:var(--plaque);display:grid;place-items:center;flex:none}#bAdr svg{color:#fff;width:20px;height:20px}
+.titre{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#res .ou,#adr .ou{width:40px;height:40px;border-radius:10px;background:var(--bg2);color:var(--bleu);display:grid;place-items:center;flex:none}
+#fiche.haute{height:92%;max-height:92%}
+.saisie{padding-top:18px}.saisie h2{margin-bottom:12px}.saisie label{display:block;font-weight:700;font-size:15px;margin:0 0 6px}#fiche .saisie .champ{margin-bottom:10px;height:48px}.saisie .large{width:100%;margin-top:6px}.saisie .ajout{margin-bottom:14px}
+#adr{border:1px solid var(--trait);border-radius:14px;overflow:hidden;margin:-4px 0 12px}#adr button{display:flex;width:100%;align-items:center;gap:10px;padding:5px 10px;min-height:50px;text-align:left;border-bottom:1px solid var(--trait);line-height:1.25}#adr button:last-child{border:0}#adr small{display:block;color:var(--ink2)}
+.pin div svg{width:24px;height:24px;margin:7px;transform:rotate(45deg);color:#fff}

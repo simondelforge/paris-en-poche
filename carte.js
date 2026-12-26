@@ -34,7 +34,7 @@ const Carte = (() => {
         { id: 'garesT', type: 'symbol', source: 'gares', minzoom: 14, layout: { 'text-field': ['format', ['get', 'n'], {}, '\n', {}, ['get', 'l'], { 'font-scale': .85 }], 'text-font': police, 'text-size': 12.5, 'text-offset': [0, .8], 'text-anchor': 'top', 'text-max-width': 9 }, paint: { 'text-color': '#12449b', 'text-halo-color': c.halo, 'text-halo-width': 1.8 } },
         { id: 'poi0', type: 'circle', source: 'lieux', filter: ['!=', ['get', 'e'], 1], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 2, 15, 5], 'circle-color': ['get', 'c'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.3 } },
         { id: 'poi', type: 'symbol', source: 'lieux', filter: ['!=', ['get', 'e'], 1], minzoom: 12.8, layout: { 'icon-image': ['get', 'i'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 12.8, .4, 14, .58, 17, .95], 'icon-padding': 4, 'symbol-sort-key': ['get', 'o'], 'text-field': ['step', ['zoom'], '', 15, ['get', 'n']], 'text-font': police, 'text-size': 12.5, 'text-anchor': 'top', 'text-offset': [0, 1.75], 'text-optional': true, 'text-max-width': 8 }, paint: { 'text-color': '#131a21', 'text-halo-color': c.halo, 'text-halo-width': 2 } },
-        { id: 'must', type: 'symbol', source: 'lieux', filter: ['==', ['get', 'e'], 1], layout: { 'icon-image': ['get', 'i'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, .55, 13, .8, 15, 1.05, 17, 1.3], 'icon-allow-overlap': true, 'icon-ignore-placement': false, 'symbol-sort-key': ['get', 'o'], 'text-field': ['step', ['zoom'], '', 12.4, ['get', 'n']], 'text-font': police, 'text-size': ['interpolate', ['linear'], ['zoom'], 12.4, 12, 16, 15], 'text-anchor': 'top', 'text-offset': ['interpolate', ['linear'], ['zoom'], 12.4, ['literal', [0, 1.55]], 16, ['literal', [0, 2]]], 'text-optional': true, 'text-max-width': 8 }, paint: { 'text-color': '#7a4b00', 'text-halo-color': '#fff', 'text-halo-width': 2.4 } }
+        { id: 'must', type: 'symbol', source: 'lieux', filter: ['==', ['get', 'e'], 1], layout: { 'icon-image': ['get', 'i'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, .55, 13, .8, 15, 1.05, 17, 1.3], 'icon-allow-overlap': true, 'icon-ignore-placement': false, 'symbol-sort-key': ['get', 'o'], 'text-field': ['step', ['zoom'], '', 12.4, ['get', 'n']], 'text-font': police, 'text-size': ['interpolate', ['linear'], ['zoom'], 12.4, 12, 16, 15], 'text-anchor': 'top', 'text-offset': ['interpolate', ['linear'], ['zoom'], 12.4, ['literal', [0, 1.55]], 16, ['literal', [0, 2]]], 'text-optional': true, 'text-max-width': 8 }, paint: { 'text-color': ['case', ['==', ['get', 'm'], 1], '#131a21', '#7a4b00'], 'text-halo-color': '#fff', 'text-halo-width': 2.4 } }
       ]
     };
   }
@@ -66,7 +66,7 @@ const Carte = (() => {
     if (map.hasImage(id)) return; if (id === 'fleche') return fleche(); const [, ph, col, or] = id.split('|'); if (!col) return;
     const S = 88, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), k = photos.indexOf(ph), d = (r, f) => { x.beginPath(); x.arc(S / 2, S / 2, r, 0, 7); x.fillStyle = f; x.fill(); };
     d(43, or ? '#f2a900' : col); d(or ? 37 : 38.5, '#fff'); x.save(); x.beginPath(); x.arc(S / 2, S / 2, 35.5, 0, 7); x.clip();
-    if (atlas && k >= 0) x.drawImage(atlas, 96 * (k % 12), 96 * Math.floor(k / 12), 96, 96, 8, 8, 72, 72); else { x.fillStyle = col; x.fillRect(0, 0, S, S); }
+    if (atlas && k >= 0) x.drawImage(atlas, 96 * (k % 12), 96 * Math.floor(k / 12), 96, 96, 8, 8, 72, 72); else { x.fillStyle = col; x.fillRect(0, 0, S, S); if (ph === '@') { x.fillStyle = '#fff'; x.beginPath(); x.arc(44, 37, 15, Math.PI * .85, Math.PI * .15); x.lineTo(44, 68); x.closePath(); x.fill(); x.fillStyle = col; x.beginPath(); x.arc(44, 37, 5.5, 0, 7); x.fill(); } }
     x.restore(); if (or) { x.beginPath(); x.arc(70, 18, 17, 0, 7); x.fillStyle = '#f2a900'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke(); x.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 4.6 : 11, a = -Math.PI / 2 + i * Math.PI / 5; x.lineTo(70 + r * Math.cos(a), 18.5 + r * Math.sin(a)); } x.closePath(); x.fillStyle = '#fff'; x.fill(); }
     map.addImage(id, x.getImageData(0, 0, S, S), { pixelRatio: 2 });
   }
@@ -87,7 +87,7 @@ const Carte = (() => {
     pose('fleches', { type: 'FeatureCollection', features: F });
   }
   function rues(v) { sympaVu = v; quand(() => { for (const l of ['sympa0', 'sympa1', 'sympaF', 'sympaG']) map.setLayoutProperty(l, 'visibility', v ? 'visible' : 'none'); }); }
-  function lieux(L) { pose('lieux', { type: 'FeatureCollection', features: L.map(p => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lo, p.la] }, properties: { id: p.id, n: p.n, c: CAT[p.c], i: `v|${p.p || '-'}|${CAT[p.c]}${p.e ? '|or' : ''}`, e: p.e ? 1 : 0, o: p.o } })) }); }
+  function lieux(L) { pose('lieux', { type: 'FeatureCollection', features: L.map(p => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lo, p.la] }, properties: { id: p.id, n: p.n, c: CAT[p.c], i: `v|${p.c === 'perso' ? '@' : p.p || '-'}|${CAT[p.c]}${p.e ? '|or' : ''}`, m: p.c === 'perso' ? 1 : 0, e: p.e || p.c === 'perso' ? 1 : 0, o: p.o } })) }); }
   function gares(st) { pose('gares', { type: 'FeatureCollection', features: st.map((s, k) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [s[1], s[2]] }, properties: { k, n: s[0], l: s[4].filter(x => !/^T/.test(x)).join(' · ') } })).filter(f => st[f.properties.k][3] === 'M') }); }
   function trace(T, couleur, coulMetro) {
     const F = [], add = (g, m, c) => g.length > 1 && F.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: g }, properties: { m, c } });
@@ -97,7 +97,7 @@ const Carte = (() => {
   function repere(l, num, couleur, clic, vu) {
     const e = document.createElement('div'); e.className = 'pin' + (vu ? ' vu' : '') + (l.e ? ' must' : ''); e.style.setProperty('--c', couleur); e.setAttribute('role', 'button'); e.setAttribute('aria-label', (num ? num + '. ' : '') + l.n);
     const s = document.createElement('span'), d = document.createElement('div'), n = document.createElement('em'); n.textContent = l.n;
-    if (l.p) { const i = new Image(); i.src = `img/${l.p}.jpg`; i.alt = ''; d.append(i); } s.append(d);
+    if (l.p) { const i = new Image(); i.src = `img/${l.p}.jpg`; i.alt = ''; d.append(i); } else if (l.c === 'perso') d.innerHTML = '<svg viewBox="0 0 24 24"><use href="#i-gmaps"/></svg>'; s.append(d);
     if (num) { const b = document.createElement('b'); b.textContent = num; s.append(b); }
     if (l.e) { const x = document.createElement('u'); x.innerHTML = '<svg viewBox="0 0 24 24"><use href="#i-etoile"/></svg>'; s.append(x); }
     e.append(s, n); e.addEventListener('click', ev => { ev.stopPropagation(); clic(); });
